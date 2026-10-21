@@ -19,7 +19,7 @@ Browser ──► adminer (:8081) ───────────────�
 | `db` | `postgres:17-alpine` | speichert die Daten im benannten Volume `db-data` |
 | `adminer` | `adminer:5` | Datenbank-Oberfläche im Browser zum Nachsehen der Tabellen (nur Entwicklung) |
 
-Die Container hängen in zwei Netzen: `frontend` (web, api) und `backend` (api, db, adminer). Der Webserver kann die Datenbank dadurch nicht direkt erreichen. Adminer muss im `backend`-Netz hängen, weil nur dort der Hostname `db` auflösbar ist.
+Die Container hängen in zwei Netzen: `frontend` (web, api) und `backend` (api, db, adminer). Der Webserver kann die Datenbank dadurch nicht direkt erreichen.
 
 ## Starten
 
@@ -37,8 +37,6 @@ Anschließend läuft die Anwendung unter **http://localhost:8080**. Der Port lä
 Unter **http://localhost:8081** läuft Adminer (Port über `ADMINER_PORT` änderbar). Anmelden mit System *PostgreSQL*, Server `db`, Benutzer und Datenbank aus der `.env` (Standard `tracker`) und dem Passwort aus `POSTGRES_PASSWORD`. Dort sieht man die Tabelle `tasks` direkt.
 
 Mit http://localhost:8081/?pgsql=db&username=tracker&db=tracker ist das Formular bis auf das Passwort schon ausgefüllt.
-
-Adminer ist nur für die Entwicklung gedacht. In Produktion würde man den Service weglassen oder zumindest keinen Port nach außen freigeben, weil sonst die Datenbank über das Web-Login angreifbar wäre.
 
 Stoppen:
 
@@ -67,6 +65,24 @@ docker compose up -d
 # die Aufgaben sind noch da, weil sie im Volume liegen
 docker volume ls          # zeigt hausuebung-tracker_db-data
 ```
+
+## Designentscheidungen
+
+**Benanntes Volume statt Bind-Mount:** Die Datenbankdateien verwaltet Docker selbst im Volume `db-data`. Das Volume hängt nicht an einem selbst gewählten Ordner auf dem Host, funktioniert dadurch auf jedem Rechner gleich und überlebt `docker compose down`. Bind-Mounts eignen sich eher für Quellcode, den man live bearbeiten will.
+
+**Zwei getrennte Netze:** Container finden sich über ihren Service-Namen, aber nur innerhalb desselben Netzes. Weil `db` nur im `backend`-Netz hängt, kann der Webserver die Datenbank nicht erreichen. Mit ihr sprechen nur die API und Adminer.
+
+**Adminer auf Port 8081:** Adminer lauscht im Container auf Port 8080. Auf dem Host ist 8080 aber schon vom Webserver belegt, und jeder Host-Port kann nur einmal vergeben werden. Deshalb wird Adminer mit `8081:8080` veröffentlicht.
+
+**Adminer im `backend`-Netz:** Nur dort ist der Hostname `db` auflösbar. Im `frontend`-Netz käme Adminer gar nicht an die Datenbank.
+
+**Adminer nur für die Entwicklung:** Ein offener Port mit Web-Login direkt auf die Datenbank vergrößert die Angriffsfläche. In Produktion würde man den Service weglassen oder zumindest keinen Port nach außen freigeben.
+
+**Healthchecks und Startreihenfolge:** Ein einfaches `depends_on` wartet nur, bis der andere Container gestartet ist, nicht bis die Datenbank wirklich Verbindungen annimmt. Mit `condition: service_healthy` startet die API erst, wenn `pg_isready` erfolgreich ist, und nginx erst, wenn `/api/health` erfolgreich antwortet, also auch die Verbindung zur Datenbank steht.
+
+**Multi-Stage-Build und kein root:** Die erste Stage installiert die Abhängigkeiten, die zweite übernimmt nur `node_modules`, die `package.json` und den Quellcode. Dadurch landet der npm-Cache nicht im fertigen Image. Die API läuft als User `node` statt als root, damit ein Angreifer im Container weniger Rechte hat.
+
+**Passwort über die `.env`:** In `docker-compose.yml` steht kein echtes Passwort, sondern nur der Platzhalter `${POSTGRES_PASSWORD:?...}`. Den Wert liefert die `.env`, die in `.gitignore` eingetragen ist und deshalb nicht im Repository landet. Fehlt die Variable oder ist sie leer, bricht Compose dank `:?` mit einer Fehlermeldung ab, statt mit leerem Passwort zu starten.
 
 ## API
 
