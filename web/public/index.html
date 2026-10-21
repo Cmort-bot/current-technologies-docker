@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Hausübungs-Tracker</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main>
+    <header>
+      <h1>Hausübungs-Tracker</h1>
+      <span id="status" class="status">Verbinde ...</span>
+    </header>
+
+    <form id="task-form">
+      <input id="title" name="title" type="text" placeholder="Aufgabe, z. B. Docker Compose" required>
+      <input id="course" name="course" type="text" placeholder="Fach">
+      <input id="due_date" name="due_date" type="date" aria-label="Fällig am">
+      <button type="submit">Hinzufügen</button>
+    </form>
+
+    <p id="error" class="error" hidden></p>
+    <ul id="tasks"></ul>
+    <p id="empty" class="empty" hidden>Noch keine Aufgaben. Leg oben die erste an.</p>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>

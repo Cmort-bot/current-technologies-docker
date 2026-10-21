@@ -1,0 +1,63 @@
+name: hausuebung-tracker
+
+services:
+  # PostgreSQL-Datenbank, Daten liegen im benannten Volume "db-data"
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-tracker}
+      POSTGRES_USER: ${POSTGRES_USER:-tracker}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD fehlt, bitte .env aus .env.example anlegen}
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    networks:
+      - backend
+
+  # REST-API (Node.js/Express), wird aus ./api/Dockerfile gebaut
+  api:
+    build: ./api
+    restart: unless-stopped
+    environment:
+      PORT: 3000
+      PGHOST: db
+      PGPORT: 5432
+      PGDATABASE: ${POSTGRES_DB:-tracker}
+      PGUSER: ${POSTGRES_USER:-tracker}
+      PGPASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD fehlt, bitte .env aus .env.example anlegen}
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3000/api/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    networks:
+      - backend
+      - frontend
+
+  # nginx liefert das Frontend aus und leitet /api/ an die API weiter
+  web:
+    build: ./web
+    restart: unless-stopped
+    ports:
+      - "${WEB_PORT:-8080}:80"
+    depends_on:
+      api:
+        condition: service_healthy
+    networks:
+      - frontend
+
+volumes:
+  db-data:
+
+networks:
+  # Die Datenbank hängt nur im Backend-Netz und ist vom Webserver aus nicht erreichbar
+  frontend:
+  backend:

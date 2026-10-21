@@ -1,0 +1,106 @@
+:root {
+  --bg: #f5f6f8;
+  --card: #ffffff;
+  --text: #1d2330;
+  --muted: #6b7280;
+  --accent: #2563eb;
+  --ok: #15803d;
+  --danger: #b91c1c;
+  --border: #e3e6eb;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  background: var(--bg);
+  color: var(--text);
+}
+
+main {
+  max-width: 720px;
+  margin: 48px auto;
+  padding: 0 16px;
+}
+
+header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 24px;
+}
+
+h1 { margin: 0; font-size: 1.6rem; }
+
+.status {
+  font-size: 0.85rem;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #fee2e2;
+  color: var(--danger);
+}
+.status.ok { background: #dcfce7; color: var(--ok); }
+
+form {
+  display: grid;
+  grid-template-columns: 2fr 1fr 1fr auto;
+  gap: 8px;
+  background: var(--card);
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+
+input[type="text"], input[type="date"] {
+  font: inherit;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  min-width: 0;
+}
+
+button {
+  font: inherit;
+  padding: 8px 14px;
+  border: 0;
+  border-radius: 6px;
+  background: var(--accent);
+  color: #fff;
+  cursor: pointer;
+}
+
+ul { list-style: none; padding: 0; margin: 20px 0 0; }
+
+li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 12px 14px;
+  margin-bottom: 8px;
+}
+
+li input[type="checkbox"] { width: 18px; height: 18px; }
+
+.text { flex: 1; display: flex; flex-direction: column; gap: 2px; }
+.text small { color: var(--muted); }
+
+li.done strong { text-decoration: line-through; color: var(--muted); }
+
+button.delete {
+  background: transparent;
+  color: var(--danger);
+  padding: 4px 8px;
+}
+
+.error { color: var(--danger); }
+.empty { color: var(--muted); text-align: center; margin-top: 32px; }
+
+@media (max-width: 600px) {
+  form { grid-template-columns: 1fr; }
+}
