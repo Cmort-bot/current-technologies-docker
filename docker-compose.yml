@@ -54,6 +54,20 @@ services:
     networks:
       - frontend
 
+  # Adminer: Datenbank-Oberfläche im Browser, nur für die Entwicklung gedacht
+  adminer:
+    image: adminer:5
+    restart: unless-stopped
+    ports:
+      - "${ADMINER_PORT:-8081}:8080"
+    environment:
+      ADMINER_DEFAULT_SERVER: db
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - backend
+
 volumes:
   db-data:
 
